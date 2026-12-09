@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import EnquiryForm from "@/components/EnquiryForm";
-import { venues } from "@/lib/venues";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -12,15 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function EnquirePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ hall?: string; date?: string }>;
-}) {
-  const { hall, date } = await searchParams;
-  const preselected = venues.find((v) => v.slug === hall)?.slug;
-  const presetDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
-
+export default function EnquirePage() {
   return (
     <section className="bg-ivory-50 pb-20 pt-[108px] md:pb-28 md:pt-[128px]">
       <div className="shell grid gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
@@ -89,7 +80,7 @@ export default async function EnquirePage({
         </div>
 
         <div>
-          <EnquiryForm defaultHall={preselected} defaultDate={presetDate} />
+          <EnquiryForm />
         </div>
       </div>
     </section>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { eventTypes, venues } from "@/lib/venues";
-import { site } from "@/lib/site";
+import { site, waLink } from "@/lib/site";
 
 type Fields = {
   name: string;
@@ -19,7 +19,6 @@ type Fields = {
 type Errors = Partial<Record<keyof Fields, string>>;
 
 type SubmitResult = {
-  mode: "webhook" | "whatsapp_handoff";
   referenceId: string;
   whatsappUrl: string;
   summary: string;
@@ -48,14 +47,30 @@ export default function EnquiryForm({
   });
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
   const [result, setResult] = useState<SubmitResult | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedHall = venues.find(
+      (venue) => venue.slug === params.get("hall"),
+    )?.slug;
+    const requestedDate = params.get("date");
+    const validDate =
+      requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+        ? requestedDate
+        : undefined;
+
+    if (!requestedHall && !validDate) return;
+    setF((prev) => ({
+      ...prev,
+      hall: defaultHall ?? requestedHall ?? prev.hall,
+      date: defaultDate ?? validDate ?? prev.date,
+    }));
+  }, [defaultDate, defaultHall]);
 
   const set = (k: keyof Fields) => (v: string) => {
     setF((prev) => ({ ...prev, [k]: v }));
     if (errors[k]) setErrors((prev) => ({ ...prev, [k]: undefined }));
-    if (serverError) setServerError(null);
   };
 
   const validate = (values: Fields): Errors => {
@@ -86,7 +101,7 @@ export default function EnquiryForm({
     return e;
   };
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors = validate(f);
     setErrors(nextErrors);
@@ -105,59 +120,53 @@ export default function EnquiryForm({
       return;
     }
 
-    setSubmitting(true);
-    setServerError(null);
-    try {
-      const res = await fetch("/api/enquiry", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(f),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setServerError(
-          data.error ??
-            "Could not process your enquiry right now. Please reach us directly by WhatsApp or phone.",
-        );
-        return;
-      }
+    const venueLabel =
+      venues.find((venue) => venue.slug === f.hall)?.name ??
+      (f.hall === "unsure" ? "Not sure yet — please advise" : f.hall);
+    const dateLabel = new Date(`${f.date}T00:00:00`).toLocaleDateString(
+      "en-IN",
+      { day: "numeric", month: "long", year: "numeric" },
+    );
+    const referenceId = `SSM-${f.date.replace(/-/g, "")}-${Math.random()
+      .toString(36)
+      .slice(2, 6)
+      .toUpperCase()}`;
+    const summary = [
+      `Booking Enquiry (${referenceId}) — Sri Sundar Mahal`,
+      "",
+      `Name: ${f.name.trim()}`,
+      `Mobile: ${f.phone.trim()}`,
+      f.email.trim() ? `Email: ${f.email.trim()}` : null,
+      `Interested Mahal: ${venueLabel}`,
+      `Event Type: ${f.eventType}`,
+      `Preferred Date: ${dateLabel}`,
+      f.slot ? `Preferred Time: ${f.slot}` : null,
+      `Expected Guests: ${Number(f.guests)}`,
+      f.notes.trim() ? `Additional Requirements: ${f.notes.trim()}` : null,
+      "",
+      "Please let me know availability and tariff details.",
+    ]
+      .filter((line) => line !== null)
+      .join("\n");
+    const whatsappUrl = waLink(summary);
 
-      setResult({
-        mode: data.mode,
-        referenceId: data.referenceId,
-        whatsappUrl: data.whatsappUrl,
-        summary: data.summary,
-      });
-
-      if (data.mode === "whatsapp_handoff" && data.whatsappUrl) {
-        window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
-      }
-    } catch {
-      setServerError(
-        "Unable to reach the enquiry service. Please verify your connection or call +91 99941 77999.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    setResult({ referenceId, whatsappUrl, summary });
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   if (result) {
-    const isWebhook = result.mode === "webhook";
     return (
       <div className="card p-7 md:p-10">
         <p className="eyebrow">
-          {isWebhook ? "Enquiry submitted" : "Enquiry ready for WhatsApp"} ·{" "}
-          {result.referenceId}
+          Enquiry ready for WhatsApp · {result.referenceId}
         </p>
         <h2 className="d3 mt-3 text-charcoal-900">
-          {isWebhook
-            ? "Your celebration enquiry has been received"
-            : "Send your prepared enquiry on WhatsApp"}
+          Send your prepared enquiry on WhatsApp
         </h2>
         <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-charcoal-600">
-          {isWebhook
-            ? "Our bookings office has received your request and will reply with hall availability and quotation details."
-            : "Your enquiry details have been validated and formatted below. Send the message in the WhatsApp tab (or click the button below) to reach our bookings desk directly."}
+          Your enquiry details have been validated and formatted below. Send the
+          message in the WhatsApp tab (or click the button below) to reach our
+          bookings desk directly.
         </p>
         <pre className="mt-6 max-h-64 overflow-auto whitespace-pre-wrap border border-beige-200 bg-beige-100/60 p-4 text-[12.5px] leading-relaxed text-charcoal-700">
           {result.summary}
@@ -169,7 +178,7 @@ export default function EnquiryForm({
             rel="noopener noreferrer"
             className="btn btn-primary"
           >
-            {isWebhook ? "Also send on WhatsApp" : "Open WhatsApp Enquiry"}
+            Open WhatsApp Enquiry
           </a>
           <a href={`tel:${site.phones[0].tel}`} className="btn btn-outline">
             Call {site.phones[0].number}
@@ -218,15 +227,6 @@ export default function EnquiryForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="card p-6 md:p-9">
-      {serverError && (
-        <div
-          role="alert"
-          className="mb-5 border border-maroon-500/40 bg-maroon-800/5 px-4 py-3 text-[13.5px] text-maroon-800"
-        >
-          {serverError}
-        </div>
-      )}
-
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="field-name">{label("Customer Name", true)}</label>
@@ -424,8 +424,8 @@ export default function EnquiryForm({
           Your details are validated and used only to respond to this booking
           enquiry.
         </p>
-        <button type="submit" disabled={submitting} className="btn btn-primary">
-          {submitting ? "Preparing Enquiry..." : "Enquire About Your Celebration"}
+        <button type="submit" className="btn btn-primary">
+          Enquire About Your Celebration
         </button>
       </div>
 

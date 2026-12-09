@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { venues } from "@/lib/venues";
 import {
   monthMatrix,
@@ -32,6 +32,13 @@ export default function AvailabilityCalendar({
     month: start.getMonth(),
   });
   const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialVenue) return;
+    const hall = new URLSearchParams(window.location.search).get("hall");
+    const venue = venues.find((item) => item.slug === hall);
+    if (venue) setVenue(venue.slug);
+  }, [initialVenue]);
 
   const cells = useMemo(
     () => monthMatrix(cursor.year, cursor.month),

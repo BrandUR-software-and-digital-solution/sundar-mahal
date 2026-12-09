@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/SiteImage";
+import { publicAssetPath } from "@/lib/site";
 import { useRef, useState } from "react";
 
 export type VenueVideo = {
@@ -87,14 +88,14 @@ export default function VideoPlayer({
           controls
           playsInline
           preload="none"
-          poster={video.poster}
+          poster={publicAssetPath(video.poster)}
           className="h-full w-full object-cover"
           onError={() => {
             setFailed(true);
             setPlaying(false);
           }}
         >
-          <source src={video.src} type="video/mp4" />
+          <source src={publicAssetPath(video.src)} type="video/mp4" />
           Your browser does not support the video element.
         </video>
       )}

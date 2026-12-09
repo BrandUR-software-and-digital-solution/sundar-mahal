@@ -3,7 +3,6 @@ import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import EnquiryForm from "@/components/EnquiryForm";
-import { venues } from "@/lib/venues";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,23 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/availability" },
 };
 
-export default function AvailabilityPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ hall?: string; date?: string }>;
-}) {
-  return <AvailabilityBody searchParams={searchParams} />;
-}
-
-async function AvailabilityBody({
-  searchParams,
-}: {
-  searchParams: Promise<{ hall?: string; date?: string }>;
-}) {
-  const { hall, date } = await searchParams;
-  const preselected = venues.find((v) => v.slug === hall)?.slug;
-  const presetDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
-
+export default function AvailabilityPage() {
   return (
     <>
       <PageHero
@@ -43,7 +26,7 @@ async function AvailabilityBody({
 
       <section className="band bg-ivory-50">
         <div className="shell">
-          <AvailabilityCalendar initialVenue={preselected} />
+          <AvailabilityCalendar />
 
           <div className="mt-10 grid gap-6 border-t border-beige-200 pt-8 md:grid-cols-3">
             {[
@@ -103,7 +86,7 @@ async function AvailabilityBody({
               How we handle your details
             </Link>
           </div>
-          <EnquiryForm defaultHall={preselected} defaultDate={presetDate} />
+          <EnquiryForm />
         </div>
       </section>
     </>

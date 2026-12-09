@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Link from "next/link";
+import Image from "@/components/SiteImage";
 
 type Props = {
   image: string;
@@ -35,18 +36,18 @@ export default function PageHero({
             aria-label="Breadcrumb"
             className="mb-6 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-ivory-50/50"
           >
-            <a href="/" className="transition-colors hover:text-ivory-50">
+            <Link href="/" className="transition-colors hover:text-ivory-50">
               Home
-            </a>
+            </Link>
             {breadcrumb.map((c) => (
               <span key={c.href} className="flex items-center gap-2">
                 <span aria-hidden="true">/</span>
-                <a
+                <Link
                   href={c.href}
                   className="transition-colors hover:text-ivory-50"
                 >
                   {c.label}
-                </a>
+                </Link>
               </span>
             ))}
           </nav>

@@ -1,3 +1,12 @@
+export const siteBasePath = "/sundar-mahal";
+
+export function publicAssetPath(path: string) {
+  if (!path.startsWith("/") || path.startsWith(`${siteBasePath}/`)) {
+    return path;
+  }
+  return `${siteBasePath}${path}`;
+}
+
 export const site = {
   name: "Sri Sundar Mahal",
   legalName: "Sri Sundar Mahal",
